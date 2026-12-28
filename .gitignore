@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.godot/
+node_modules/
+.DS_Store
+Thumbs.db
+.env
+out/
+reports/
+.vscode/
+.idea/
