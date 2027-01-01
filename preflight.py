@@ -11,8 +11,12 @@ import sys
 
 
 def number(value, *, count=False, zero=False):
+    text = str(value).strip()
+    # Decimal silently strips underscores, even in malformed cells like 2__0.
+    if "_" in text:
+        raise ValueError(f"invalid number {value!r}")
     try:
-        n = Decimal(str(value).strip())
+        n = Decimal(text)
     except InvalidOperation:
         raise ValueError(f"invalid number {value!r}") from None
     if not n.is_finite() or n < 0 or (not zero and n == 0):
@@ -26,7 +30,7 @@ def number(value, *, count=False, zero=False):
     return float(n)
 
 
-def parse_rows(rows, layout):
+def parse_rows(rows, layout, *, decimal_comma=False):
     fields = ("filename", "placed") if layout else (
         "filename", "width_mm", "height_mm", "quantity"
     )
@@ -52,8 +56,11 @@ def parse_rows(rows, layout):
             if layout:
                 item["placed"] = number(values[0], count=True, zero=True)
             else:
-                item.update(width_mm=number(values[0]), height_mm=number(values[1]),
-                            quantity=number(values[2], count=True))
+                width, height, quantity = values
+                if decimal_comma:
+                    width, height = width.replace(",", "."), height.replace(",", ".")
+                item.update(width_mm=number(width), height_mm=number(height),
+                            quantity=number(quantity, count=True))
             result.append(item)
         except ValueError as exc:
             raise ValueError(f"row {line}: {exc}") from exc
@@ -74,7 +81,15 @@ def read_table(path, layout=False):
         if path.suffix.lower() != ".csv":
             raise ValueError("expected CSV" if layout else "expected CSV or XLSX")
         with path.open(encoding="utf-8-sig", newline="") as stream:
-            return parse_rows(csv.reader(stream, strict=True), layout)
+            # Localized Excel exports often use semicolons and decimal commas.
+            # Inspect only the header, so dimensions never influence detection.
+            try:
+                separator = csv.Sniffer().sniff(stream.readline(), delimiters=",;").delimiter
+            except csv.Error:
+                separator = ","
+            stream.seek(0)
+            return parse_rows(csv.reader(stream, delimiter=separator, strict=True), layout,
+                              decimal_comma=separator == ";")
     except Exception as exc:
         raise ValueError(f"{path}: {exc}") from exc
 

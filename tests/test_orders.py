@@ -45,6 +45,26 @@ class OrderTests(unittest.TestCase):
                             "bloom.pdf,8\neclipse.pdf,7\nridge.pdf,0\n")
         self.assertEqual(check(ORDER, ART, layout), check(ORDER, ART, LAYOUT))
 
+    def test_localized_excel_csv_and_layout(self):
+        order = self.table("filename;width_mm;height_mm;quantity\n"
+                           "eclipse.pdf;40,0;40;12\n"
+                           "ridge.pdf;60,10;35,2;20\n"
+                           "bloom.pdf;35;50.0;8\n")
+        layout = self.root / "layout.csv"
+        layout.write_text('"filename";"placed"\n'
+                          'eclipse.pdf;12\nridge.pdf;20\nbloom.pdf;8\n', encoding="utf-8-sig")
+        data = check(order, ART, layout)
+        self.assertEqual(data["status"], "pass")
+        self.assertEqual(data["rows"][1]["width_mm"], 60.1)
+        self.assertEqual(data["rows"][1]["height_mm"], 35.2)
+
+    def test_localized_import_rejects_ambiguous_counts_and_mixed_decimal_marks(self):
+        for line in ("a.pdf;5,2;6;1,000", "a.pdf;5.5,2;6;10", "a.pdf;50;6;2_0"):
+            with self.subTest(line=line), self.assertRaisesRegex(ValueError, "row 2"):
+                read_table(self.table("filename;width_mm;height_mm;quantity\n" + line))
+        with self.assertRaisesRegex(ValueError, "row 2"):
+            read_table(self.table("filename,placed\na.pdf,2__0"), layout=True)
+
     def test_short_and_missing_placements(self):
         result = check(ORDER, ART, EXAMPLES / "bad-layout.csv")
         self.assertEqual(result["status"], "fail")

@@ -11,3 +11,6 @@ out/
 reports/
 .vscode/
 .idea/
+!docs/preview.png
+/dist/
+/build/

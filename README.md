@@ -4,6 +4,14 @@ Check sticker PDF sizes and placement counts against a print order. Run locally 
 
 ![Example preflight](docs/preview.png)
 
+Order and layout CSV files may use commas or semicolons as separators. For semicolon-delimited files, dimensions can use a decimal comma. Quantities must remain whole numbers.
+
+## Windows app
+
+[Download the Windows x64 ZIP](https://github.com/Amazon-Dev12345/sticker-preflight/releases/latest/download/sticker-preflight-windows-x64.zip), extract the whole folder and open `sticker-preflight.exe`. No Python installation is needed. Select **Load example** or browse to your own files. Choose a destination and select **Create report** to open a new local report in your browser. The app creates a fresh folder each time.
+
+The Windows builds are unsigned. To build from a clean Git checkout on x64 Windows, install the project's Python dependencies and PyInstaller 6. Run `python build_windows.py` to produce the portable folder and ZIP in `dist/`.
+
 ## 30-second quickstart
 
 From the repository root with Python 3.11+ installed, run
